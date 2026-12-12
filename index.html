@@ -5,21 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DVD Logo Hello World</title>
     <style>
-        /* Стили для страницы: черный фон, убираем полосы прокрутки */
+        /* Убираем отступы и ставим черный фон */
         body {
             margin: 0;
             padding: 0;
             background-color: #000;
             overflow: hidden; /* Скрываем полосы прокрутки */
             height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            width: 100vw;
+            /* Убрали flex-центрирование! */
         }
 
-        /* Стили для самого логотипа */
+        /* Стили для логотипа */
         #dvd-logo {
-            position: absolute; /* Абсолютное позиционирование для полета */
+            position: absolute; 
+            top: 0; /* Жестко привязали к верхнему левому углу */
+            left: 0;
             font-family: 'Arial Black', sans-serif;
             font-size: 60px;
             font-weight: 900;
@@ -27,77 +28,67 @@
             cursor: pointer;
             user-select: none;
             white-space: nowrap;
-            /* Свечение вокруг текста */
             text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
-            /* Плавная смена цвета */
             transition: color 0.3s ease;
         }
     </style>
 </head>
 <body>
 
-    <!-- Наш логотип -->
     <div id="dvd-logo">Hello, World!</div>
 
     <script>
-        // Находим наш элемент на странице
         const logo = document.getElementById('dvd-logo');
 
-        // Начальные координаты (сдвиг от левого верхнего угла)
+        // Начальные координаты (теперь отсчет реально от левого верхнего угла)
         let posX = 100;
         let posY = 100;
 
-        // Скорость движения (чем больше число, тем быстрее)
-        let speedX = 4;
-        let speedY = 4;
+        // Скорость движения
+        let speedX = 5; // Чуть ускорил для динамики
+        let speedY = 5;
 
-        // Массив красивых цветов (как у настоящего DVD)
         const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
         
-        // Функция для смены цвета на случайный
         function changeColor() {
-            // Выбираем случайный цвет из массива
             const randomColor = colors[Math.floor(Math.random() * colors.length)];
             logo.style.color = randomColor;
         }
 
-        // Главная функция анимации
         function animate() {
-            // Получаем размеры экрана и самого логотипа
+            // Вычисляем максимальные координаты (размер экрана минус размер логотипа)
             const maxX = window.innerWidth - logo.offsetWidth;
             const maxY = window.innerHeight - logo.offsetHeight;
 
-            // Двигаем логотип
             posX += speedX;
             posY += speedY;
 
-            // Проверка столкновения с правым или левым краем
+            // Если логотип касается правого или левого края
             if (posX >= maxX || posX <= 0) {
-                speedX = -speedX; // Меняем направление по X на противоположное
-                changeColor();    // Меняем цвет при ударе
+                speedX = -speedX; // Разворачиваем по X
+                changeColor();    // Меняем цвет
+                // Защита от застревания в стене
+                posX = Math.max(0, Math.min(posX, maxX)); 
             }
 
-            // Проверка столкновения с нижним или верхним краем
+            // Если логотип касается нижнего или верхнего края
             if (posY >= maxY || posY <= 0) {
-                speedY = -speedY; // Меняем направление по Y на противоположное
-                changeColor();    // Меняем цвет при ударе
+                speedY = -speedY; // Разворачиваем по Y
+                changeColor();    // Меняем цвет
+                // Защита от застревания в стене
+                posY = Math.max(0, Math.min(posY, maxY));
             }
 
-            // Защита от вылета за экран (если пользователь изменит размер окна)
-            posX = Math.max(0, Math.min(posX, maxX));
-            posY = Math.max(0, Math.min(posY, maxY));
-
-            // Применяем новые координаты к стилям элемента
+            // Двигаем элемент
             logo.style.transform = `translate(${posX}px, ${posY}px)`;
 
-            // Говорим браузеру вызвать эту функцию снова перед следующей перерисовкой экрана
             requestAnimationFrame(animate);
         }
 
-        // При клике мышкой по логотипу тоже меняем цвет
+        // При клике по логотипу
         logo.addEventListener('click', changeColor);
 
-        // Запускаем анимацию и ставим начальный цвет
+        // Запуск
         changeColor();
         animate();
     </script>
