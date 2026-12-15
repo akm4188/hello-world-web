@@ -33,7 +33,7 @@
             user-select: none;
             white-space: nowrap;
             text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
-            transition: color 0.2s ease, transform 0.1s ease;
+            transition: color 0.2s ease; /* Убрали transform из transition! */
             z-index: 10;
         }
 
@@ -170,7 +170,7 @@
 
                 document.body.appendChild(p);
 
-                // Удаляем частицу через 600 мс (конец анимации)
+                // Удаляем частицу через 600 мс
                 setTimeout(() => p.remove(), 600);
             }
         }
@@ -213,7 +213,6 @@
 
         // Клик по логотипу — взрыв частиц + смена фона и цвета
         logo.addEventListener('click', (e) => {
-            const rect = logo.getBoundingClientRect();
             const clickX = e.clientX;
             const clickY = e.clientY;
 
