@@ -21,24 +21,28 @@
             position: relative;
         }
 
-        /* Летающий логотип */
-        #dvd-logo {
+        /* ВНЕШНИЙ БЛОК: только двигается через JS */
+        #dvd-wrapper {
             position: absolute;
             top: 0;
             left: 0;
+            will-change: transform;
+            z-index: 10;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* ВНУТРЕННИЙ БЛОК: отвечает только за внешний вид и пульсацию */
+        #dvd-logo {
             font-size: 60px;
             font-weight: 900;
             color: #fff;
-            cursor: pointer;
-            user-select: none;
             white-space: nowrap;
             text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
             transition: color 0.2s ease;
-            z-index: 10;
-            /* Убрали любые transform-анимации, чтобы не конфликтовать с JS */
         }
 
-        /* Счётчик ударов в углу */
+        /* Счётчик в углу */
         #score-board {
             position: fixed;
             top: 15px;
@@ -59,7 +63,7 @@
             font-weight: bold;
         }
 
-        /* Частицы при клике */
+        /* Частицы */
         .particle {
             position: absolute;
             width: 8px;
@@ -81,14 +85,20 @@
             }
         }
 
-        /* Режим хаоса — меняем только цветовой фильтр, НЕ трогаем transform */
+        /* Режим хаоса: пульсирует ВНУТРЕННИЙ блок, не ломая полёт внешнего */
         .chaos #dvd-logo {
-            animation: huePulse 0.4s infinite alternate;
+            animation: chaosPulse 0.4s infinite alternate;
         }
 
-        @keyframes huePulse {
-            0% { filter: hue-rotate(0deg); }
-            100% { filter: hue-rotate(180deg); }
+        @keyframes chaosPulse {
+            0% {
+                transform: scale(1);
+                filter: hue-rotate(0deg);
+            }
+            100% {
+                transform: scale(1.18);
+                filter: hue-rotate(180deg);
+            }
         }
 
         /* Подсказка внизу */
@@ -113,11 +123,15 @@
         Режим хаоса: <span id="chaos-state">OFF</span>
     </div>
 
-    <div id="dvd-logo">Hello, World!</div>
+    <!-- Внешний контейнер летает, внутренний пульсирует -->
+    <div id="dvd-wrapper">
+        <div id="dvd-logo">Hello, World!</div>
+    </div>
 
     <div id="hint">Клик по логотипу — взрыв и смена фона | Пробел — режим хаоса</div>
 
     <script>
+        const wrapper = document.getElementById('dvd-wrapper');
         const logo = document.getElementById('dvd-logo');
         const hitsEl = document.getElementById('hits');
         const speedEl = document.getElementById('speed');
@@ -167,14 +181,12 @@
         }
 
         function animate() {
-            // Пересчитываем границы каждый кадр, чтобы при ресайзе не вылетать
-            const maxX = window.innerWidth - logo.offsetWidth;
-            const maxY = window.innerHeight - logo.offsetHeight;
+            const maxX = window.innerWidth - wrapper.offsetWidth;
+            const maxY = window.innerHeight - wrapper.offsetHeight;
 
             posX += speedX;
             posY += speedY;
 
-            // Отскок по X
             if (posX >= maxX || posX <= 0) {
                 speedX = -speedX;
                 hits++;
@@ -183,7 +195,6 @@
                 posX = Math.max(0, Math.min(posX, maxX));
             }
 
-            // Отскок по Y
             if (posY >= maxY || posY <= 0) {
                 speedY = -speedY;
                 hits++;
@@ -196,12 +207,12 @@
                 changeBgColor();
             }
 
-            // Двигаем через translate3d — работает быстрее и не конфликтует с CSS
-            logo.style.transform = `translate3d(${posX}px, ${posY}px, 0)`;
+            // Двигаем ТОЛЬКО обёртку
+            wrapper.style.transform = `translate3d(${posX}px, ${posY}px, 0)`;
             requestAnimationFrame(animate);
         }
 
-        logo.addEventListener('click', (e) => {
+        wrapper.addEventListener('click', (e) => {
             createParticles(e.clientX, e.clientY);
             changeTextColor();
             changeBgColor();
@@ -233,7 +244,6 @@
             }
         });
 
-        // Старт
         changeTextColor();
         animate();
     </script>
