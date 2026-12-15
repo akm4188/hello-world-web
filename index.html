@@ -5,21 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DVD Logo Hello World</title>
     <style>
-        /* Убираем отступы и ставим черный фон */
         body {
             margin: 0;
             padding: 0;
-            background-color: #000;
-            overflow: hidden; /* Скрываем полосы прокрутки */
+            background-color: #121212; /* Приятный тёмный фон по умолчанию */
+            overflow: hidden;
             height: 100vh;
             width: 100vw;
-            /* Убрали flex-центрирование! */
+            transition: background-color 0.5s ease; /* Плавная смена фона */
         }
 
-        /* Стили для логотипа */
         #dvd-logo {
-            position: absolute; 
-            top: 0; /* Жестко привязали к верхнему левому углу */
+            position: absolute;
+            top: 0;
             left: 0;
             font-family: 'Arial Black', sans-serif;
             font-size: 60px;
@@ -40,56 +38,78 @@
     <script>
         const logo = document.getElementById('dvd-logo');
 
-        // Начальные координаты (теперь отсчет реально от левого верхнего угла)
+        // Начальные координаты
         let posX = 100;
         let posY = 100;
 
         // Скорость движения
-        let speedX = 5; // Чуть ускорил для динамики
+        let speedX = 5;
         let speedY = 5;
 
-        const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
-        
-        function changeColor() {
-            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+        // Цвета для текста
+        const textColors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
+
+        // Приятные для глаза цвета фона (тёмные и пастельные)
+        const bgColors = [
+            '#121212', // почти чёрный
+            '#1e272e', // тёмно-синий
+            '#2c3e50', // мятно-тёмный
+            '#2d3436', // графитовый
+            '#34495e', // сине-серый
+            '#4a235a', // тёмно-фиолетовый
+            '#1b4f72', // глубокий синий
+            '#145a32', // тёмно-зелёный
+            '#641e16', // тёмно-бордовый
+            '#f5f6fa', // светло-серый (пастель)
+            '#f3e5f5', // светло-лавандовый
+            '#e8f5e9'  // светло-мятный
+        ];
+
+        function changeTextColor() {
+            const randomColor = textColors[Math.floor(Math.random() * textColors.length)];
             logo.style.color = randomColor;
         }
 
+        function changeBgColor() {
+            const randomBg = bgColors[Math.floor(Math.random() * bgColors.length)];
+            document.body.style.backgroundColor = randomBg;
+        }
+
         function animate() {
-            // Вычисляем максимальные координаты (размер экрана минус размер логотипа)
             const maxX = window.innerWidth - logo.offsetWidth;
             const maxY = window.innerHeight - logo.offsetHeight;
 
             posX += speedX;
             posY += speedY;
 
-            // Если логотип касается правого или левого края
+            // Отскок от боковых стен
             if (posX >= maxX || posX <= 0) {
-                speedX = -speedX; // Разворачиваем по X
-                changeColor();    // Меняем цвет
-                // Защита от застревания в стене
-                posX = Math.max(0, Math.min(posX, maxX)); 
+                speedX = -speedX;
+                changeTextColor();
+                posX = Math.max(0, Math.min(posX, maxX));
             }
 
-            // Если логотип касается нижнего или верхнего края
+            // Отскок от верхней/нижней стены
             if (posY >= maxY || posY <= 0) {
-                speedY = -speedY; // Разворачиваем по Y
-                changeColor();    // Меняем цвет
-                // Защита от застревания в стене
+                speedY = -speedY;
+                changeTextColor();
                 posY = Math.max(0, Math.min(posY, maxY));
             }
 
-            // Двигаем элемент
             logo.style.transform = `translate(${posX}px, ${posY}px)`;
 
             requestAnimationFrame(animate);
         }
 
-        // При клике по логотипу
-        logo.addEventListener('click', changeColor);
+        // При клике на логотип меняем и цвет текста, и цвет фона
+        logo.addEventListener('click', () => {
+            changeTextColor();
+            changeBgColor();
+        });
 
-        // Запуск
-        changeColor();
+        // Старт
+        changeTextColor();
+        changeBgColor();
         animate();
     </script>
 </body>
