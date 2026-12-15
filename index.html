@@ -3,23 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DVD Logo Hello World</title>
+    <title>DVD Logo Hello World - Chaos Mode</title>
     <style>
-        body {
+        * {
             margin: 0;
             padding: 0;
-            background-color: #121212; /* Приятный тёмный фон по умолчанию */
-            overflow: hidden;
-            height: 100vh;
-            width: 100vw;
-            transition: background-color 0.5s ease; /* Плавная смена фона */
+            box-sizing: border-box;
         }
 
+        body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            background-color: #121212;
+            transition: background-color 0.4s ease;
+            font-family: 'Arial Black', sans-serif;
+            position: relative;
+        }
+
+        /* Летающий логотип */
         #dvd-logo {
             position: absolute;
             top: 0;
             left: 0;
-            font-family: 'Arial Black', sans-serif;
             font-size: 60px;
             font-weight: 900;
             color: #fff;
@@ -27,52 +33,146 @@
             user-select: none;
             white-space: nowrap;
             text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
-            transition: color 0.3s ease;
+            transition: color 0.2s ease, transform 0.1s ease;
+            z-index: 10;
+        }
+
+        /* Счётчик ударов в углу */
+        #score-board {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            color: #fff;
+            font-family: monospace;
+            font-size: 16px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 15px;
+            border-radius: 8px;
+            z-index: 100;
+            pointer-events: none;
+            line-height: 1.5;
+        }
+
+        #score-board span {
+            color: #00e5ff;
+            font-weight: bold;
+        }
+
+        /* Частицы при клике */
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 5;
+            animation: flyOut 0.6s ease-out forwards;
+        }
+
+        @keyframes flyOut {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--dx), var(--dy)) scale(0);
+                opacity: 0;
+            }
+        }
+
+        /* Режим хаоса */
+        .chaos #dvd-logo {
+            animation: pulse 0.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: hue-rotate(0deg); }
+            100% { transform: scale(1.2); filter: hue-rotate(90deg); }
+        }
+
+        /* Подсказка внизу */
+        #hint {
+            position: fixed;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255,255,255,0.5);
+            font-family: monospace;
+            font-size: 13px;
+            pointer-events: none;
+            z-index: 100;
         }
     </style>
 </head>
 <body>
 
+    <div id="score-board">
+        Удары о стены: <span id="hits">0</span><br>
+        Скорость: <span id="speed">5</span> px<br>
+        Режим хаоса: <span id="chaos-state">OFF</span>
+    </div>
+
     <div id="dvd-logo">Hello, World!</div>
+
+    <div id="hint">Клик по логотипу — взрыв и смена фона | Пробел — режим хаоса</div>
 
     <script>
         const logo = document.getElementById('dvd-logo');
+        const hitsEl = document.getElementById('hits');
+        const speedEl = document.getElementById('speed');
+        const chaosStateEl = document.getElementById('chaos-state');
 
-        // Начальные координаты
         let posX = 100;
         let posY = 100;
-
-        // Скорость движения
         let speedX = 5;
         let speedY = 5;
+        let hits = 0;
+        let chaosMode = false;
 
-        // Цвета для текста
-        const textColors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
-
-        // Приятные для глаза цвета фона (тёмные и пастельные)
+        // Цвета текста
+        const textColors = ['#ff0000', '#00ff00', '#00bfff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
+        // Приятные цвета фона
         const bgColors = [
-            '#121212', // почти чёрный
-            '#1e272e', // тёмно-синий
-            '#2c3e50', // мятно-тёмный
-            '#2d3436', // графитовый
-            '#34495e', // сине-серый
-            '#4a235a', // тёмно-фиолетовый
-            '#1b4f72', // глубокий синий
-            '#145a32', // тёмно-зелёный
-            '#641e16', // тёмно-бордовый
-            '#f5f6fa', // светло-серый (пастель)
-            '#f3e5f5', // светло-лавандовый
-            '#e8f5e9'  // светло-мятный
+            '#121212', '#1e272e', '#2c3e50', '#2d3436', '#34495e',
+            '#4a235a', '#1b4f72', '#145a32', '#641e16',
+            '#f5f6fa', '#f3e5f5', '#e8f5e9', '#fff3e0'
         ];
+        // Цвета частиц
+        const particleColors = ['#ff4081', '#00e5ff', '#ffeb3b', '#69f0ae', '#ff6e40', '#e040fb'];
 
         function changeTextColor() {
-            const randomColor = textColors[Math.floor(Math.random() * textColors.length)];
-            logo.style.color = randomColor;
+            logo.style.color = textColors[Math.floor(Math.random() * textColors.length)];
         }
 
         function changeBgColor() {
-            const randomBg = bgColors[Math.floor(Math.random() * bgColors.length)];
-            document.body.style.backgroundColor = randomBg;
+            const bg = bgColors[Math.floor(Math.random() * bgColors.length)];
+            document.body.style.backgroundColor = bg;
+        }
+
+        // Создание взрыва частиц в точке клика
+        function createParticles(x, y) {
+            const count = 18;
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                p.style.left = x + 'px';
+                p.style.top = y + 'px';
+                p.style.backgroundColor = particleColors[Math.floor(Math.random() * particleColors.length)];
+
+                // Случайное направление разлета
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 120 + 30;
+                const dx = Math.cos(angle) * distance + 'px';
+                const dy = Math.sin(angle) * distance + 'px';
+
+                p.style.setProperty('--dx', dx);
+                p.style.setProperty('--dy', dy);
+
+                document.body.appendChild(p);
+
+                // Удаляем частицу через 600 мс (конец анимации)
+                setTimeout(() => p.remove(), 600);
+            }
         }
 
         function animate() {
@@ -82,34 +182,76 @@
             posX += speedX;
             posY += speedY;
 
-            // Отскок от боковых стен
+            // Отскок по X
             if (posX >= maxX || posX <= 0) {
                 speedX = -speedX;
+                hits++;
+                hitsEl.textContent = hits;
                 changeTextColor();
                 posX = Math.max(0, Math.min(posX, maxX));
             }
 
-            // Отскок от верхней/нижней стены
+            // Отскок по Y
             if (posY >= maxY || posY <= 0) {
                 speedY = -speedY;
+                hits++;
+                hitsEl.textContent = hits;
                 changeTextColor();
                 posY = Math.max(0, Math.min(posY, maxY));
             }
 
-            logo.style.transform = `translate(${posX}px, ${posY}px)`;
+            // В режиме хаоса немного ускоряемся и меняем фон
+            if (chaosMode) {
+                if (Math.random() < 0.05) {
+                    changeBgColor();
+                }
+            }
 
+            logo.style.transform = `translate(${posX}px, ${posY}px)`;
             requestAnimationFrame(animate);
         }
 
-        // При клике на логотип меняем и цвет текста, и цвет фона
-        logo.addEventListener('click', () => {
+        // Клик по логотипу — взрыв частиц + смена фона и цвета
+        logo.addEventListener('click', (e) => {
+            const rect = logo.getBoundingClientRect();
+            const clickX = e.clientX;
+            const clickY = e.clientY;
+
+            createParticles(clickX, clickY);
             changeTextColor();
             changeBgColor();
+
+            // Небольшой подскок скорости при клике
+            if (!chaosMode) {
+                speedX *= 1.05;
+                speedY *= 1.05;
+                speedEl.textContent = Math.abs(speedX).toFixed(1);
+            }
+        });
+
+        // Пробел — переключение режима хаоса
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                chaosMode = !chaosMode;
+                document.body.classList.toggle('chaos', chaosMode);
+                chaosStateEl.textContent = chaosMode ? 'ON' : 'OFF';
+                chaosStateEl.style.color = chaosMode ? '#ff4081' : '#00e5ff';
+
+                if (chaosMode) {
+                    speedX = (speedX > 0 ? 1 : -1) * 12;
+                    speedY = (speedY > 0 ? 1 : -1) * 12;
+                    changeBgColor();
+                } else {
+                    speedX = (speedX > 0 ? 1 : -1) * 5;
+                    speedY = (speedY > 0 ? 1 : -1) * 5;
+                }
+                speedEl.textContent = Math.abs(speedX).toFixed(1);
+            }
         });
 
         // Старт
         changeTextColor();
-        changeBgColor();
         animate();
     </script>
 </body>
