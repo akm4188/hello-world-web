@@ -33,8 +33,9 @@
             user-select: none;
             white-space: nowrap;
             text-shadow: 0 0 10px currentColor, 0 0 20px currentColor;
-            transition: color 0.2s ease; /* Убрали transform из transition! */
+            transition: color 0.2s ease;
             z-index: 10;
+            /* Убрали любые transform-анимации, чтобы не конфликтовать с JS */
         }
 
         /* Счётчик ударов в углу */
@@ -45,7 +46,7 @@
             color: #fff;
             font-family: monospace;
             font-size: 16px;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.6);
             padding: 10px 15px;
             border-radius: 8px;
             z-index: 100;
@@ -80,14 +81,14 @@
             }
         }
 
-        /* Режим хаоса */
+        /* Режим хаоса — меняем только цветовой фильтр, НЕ трогаем transform */
         .chaos #dvd-logo {
-            animation: pulse 0.5s infinite alternate;
+            animation: huePulse 0.4s infinite alternate;
         }
 
-        @keyframes pulse {
-            0% { transform: scale(1); filter: hue-rotate(0deg); }
-            100% { transform: scale(1.2); filter: hue-rotate(90deg); }
+        @keyframes huePulse {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(180deg); }
         }
 
         /* Подсказка внизу */
@@ -129,15 +130,12 @@
         let hits = 0;
         let chaosMode = false;
 
-        // Цвета текста
         const textColors = ['#ff0000', '#00ff00', '#00bfff', '#ffff00', '#ff00ff', '#00ffff', '#ffffff'];
-        // Приятные цвета фона
         const bgColors = [
             '#121212', '#1e272e', '#2c3e50', '#2d3436', '#34495e',
             '#4a235a', '#1b4f72', '#145a32', '#641e16',
             '#f5f6fa', '#f3e5f5', '#e8f5e9', '#fff3e0'
         ];
-        // Цвета частиц
         const particleColors = ['#ff4081', '#00e5ff', '#ffeb3b', '#69f0ae', '#ff6e40', '#e040fb'];
 
         function changeTextColor() {
@@ -149,7 +147,6 @@
             document.body.style.backgroundColor = bg;
         }
 
-        // Создание взрыва частиц в точке клика
         function createParticles(x, y) {
             const count = 18;
             for (let i = 0; i < count; i++) {
@@ -159,23 +156,18 @@
                 p.style.top = y + 'px';
                 p.style.backgroundColor = particleColors[Math.floor(Math.random() * particleColors.length)];
 
-                // Случайное направление разлета
                 const angle = Math.random() * Math.PI * 2;
                 const distance = Math.random() * 120 + 30;
-                const dx = Math.cos(angle) * distance + 'px';
-                const dy = Math.sin(angle) * distance + 'px';
-
-                p.style.setProperty('--dx', dx);
-                p.style.setProperty('--dy', dy);
+                p.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+                p.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
 
                 document.body.appendChild(p);
-
-                // Удаляем частицу через 600 мс
                 setTimeout(() => p.remove(), 600);
             }
         }
 
         function animate() {
+            // Пересчитываем границы каждый кадр, чтобы при ресайзе не вылетать
             const maxX = window.innerWidth - logo.offsetWidth;
             const maxY = window.innerHeight - logo.offsetHeight;
 
@@ -200,27 +192,20 @@
                 posY = Math.max(0, Math.min(posY, maxY));
             }
 
-            // В режиме хаоса немного ускоряемся и меняем фон
-            if (chaosMode) {
-                if (Math.random() < 0.05) {
-                    changeBgColor();
-                }
+            if (chaosMode && Math.random() < 0.05) {
+                changeBgColor();
             }
 
-            logo.style.transform = `translate(${posX}px, ${posY}px)`;
+            // Двигаем через translate3d — работает быстрее и не конфликтует с CSS
+            logo.style.transform = `translate3d(${posX}px, ${posY}px, 0)`;
             requestAnimationFrame(animate);
         }
 
-        // Клик по логотипу — взрыв частиц + смена фона и цвета
         logo.addEventListener('click', (e) => {
-            const clickX = e.clientX;
-            const clickY = e.clientY;
-
-            createParticles(clickX, clickY);
+            createParticles(e.clientX, e.clientY);
             changeTextColor();
             changeBgColor();
 
-            // Небольшой подскок скорости при клике
             if (!chaosMode) {
                 speedX *= 1.05;
                 speedY *= 1.05;
@@ -228,7 +213,6 @@
             }
         });
 
-        // Пробел — переключение режима хаоса
         document.addEventListener('keydown', (e) => {
             if (e.code === 'Space') {
                 e.preventDefault();
